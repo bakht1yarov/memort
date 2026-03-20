@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Paytone+One&family=Nunito:wght@400;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0f172a;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;padding:20px;gap:20px}
+  h1{font-family:'Paytone One',sans-serif;font-size:2rem;color:#fff;letter-spacing:1px}
+  .stats{display:flex;gap:28px}
+  .stat{text-align:center;background:#1e293b;padding:10px 20px;border-radius:14px;border:1px solid #334155}
+  .stat-val{font-size:1.4rem;font-weight:700;color:#818cf8}
+  .stat-label{font-size:.7rem;color:#64748b;text-transform:uppercase;letter-spacing:1px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:380px;width:100%}
+  .card{aspect-ratio:1;perspective:600px;cursor:pointer}
+  .card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+  .card.flipped .card-inner,.card.matched .card-inner{transform:rotateY(180deg)}
+  .card-face{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2rem;backface-visibility:hidden}
+  .card-back{background:linear-gradient(135deg,#312e81,#4338ca);border:2px solid #4c1d95;box-shadow:0 4px 12px rgba(79,70,229,.2)}
+  .card-back::after{content:'?';font-family:'Paytone One',sans-serif;font-size:1.5rem;color:rgba(255,255,255,.3)}
+  .card-front{background:#1e293b;border:2px solid #334155;transform:rotateY(180deg)}
+  .card.matched .card-front{border-color:#4ade80;background:#052e16}
+  .win-msg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;flex-direction:column;gap:20px;z-index:10}
+  .win-msg.show{display:flex}
+  .win-emoji{font-size:6rem;animation:bounce .6s infinite alternate}
+  @keyframes bounce{to{transform:translateY(-20px)}}
+  .win-text{font-family:'Paytone One',sans-serif;font-size:2rem;color:#fff}
+  .win-sub{color:#94a3b8;font-size:1rem}
+  .restart-btn{background:#818cf8;border:none;color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:1rem;padding:14px 32px;border-radius:14px;cursor:pointer;transition:.2s}
+  .restart-btn:hover{background:#6366f1;transform:scale(1.05)}
+</style>
+</head>
+<body>
+<h1>Memory Game</h1>
+<div class="stats">
+  <div class="stat"><div class="stat-val" id="moves">0</div><div class="stat-label">Moves</div></div>
+  <div class="stat"><div class="stat-val" id="pairs">0/8</div><div class="stat-label">Pairs</div></div>
+  <div class="stat"><div class="stat-val" id="timer">0:00</div><div class="stat-label">Time</div></div>
+</div>
+<div class="grid" id="grid"></div>
+<button class="restart-btn" onclick="init()" style="margin-top:4px">🔄 New Game</button>
+<div class="win-msg" id="winMsg">
+  <div class="win-emoji">🎉</div>
+  <div class="win-text">You Won!</div>
+  <div class="win-sub" id="winSub"></div>
+  <button class="restart-btn" onclick="document.getElementById('winMsg').className='win-msg';init()">Play Again</button>
+</div>
+<script>
+const emojis=['🦊','🐸','🦋','🐙','🦄','🐺','🦩','🐉'];
+let flipped=[],matched=0,moves=0,lock=false,seconds=0,timerInterval=null;
+function shuffle(arr){return arr.sort(()=>Math.random()-.5)}
+function init(){
+  clearInterval(timerInterval);seconds=0;moves=0;matched=0;flipped=[];
+  document.getElementById('moves').textContent=0;
+  document.getElementById('pairs').textContent='0/8';
+  document.getElementById('timer').textContent='0:00';
+  const cards=shuffle([...emojis,...emojis]);
+  document.getElementById('grid').innerHTML=cards.map((e,i)=>`<div class="card" id="c${i}" onclick="flip(${i},'${e}')"><div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front">${e}</div></div></div>`).join('');
+  timerInterval=setInterval(()=>{seconds++;const m=Math.floor(seconds/60),s=seconds%60;document.getElementById('timer').textContent=`${m}:${String(s).padStart(2,'0')}`},1000);
+}
+function flip(i,e){
+  if(lock||flipped.length>=2)return;
+  const card=document.getElementById('c'+i);
+  if(card.classList.contains('flipped')||card.classList.contains('matched'))return;
+  card.classList.add('flipped');
+  flipped.push({i,e});
+  if(flipped.length===2){
+    moves++;document.getElementById('moves').textContent=moves;
+    lock=true;
+    setTimeout(()=>{
+      if(flipped[0].e===flipped[1].e){
+        [flipped[0].i,flipped[1].i].forEach(idx=>document.getElementById('c'+idx).classList.add('matched'));
+        matched++;document.getElementById('pairs').textContent=`${matched}/8`;
+        if(matched===8){clearInterval(timerInterval);const m=Math.floor(seconds/60),s=seconds%60;document.getElementById('winSub').textContent=`${moves} moves · ${m}:${String(s).padStart(2,'0')}`;document.getElementById('winMsg').className='win-msg show'}
+      }else{[flipped[0].i,flipped[1].i].forEach(idx=>document.getElementById('c'+idx).classList.remove('flipped'))}
+      flipped=[];lock=false;
+    },800);
+  }
+}
+init();
+</script>
+</body>
+</html>
